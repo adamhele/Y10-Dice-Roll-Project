@@ -1,0 +1,159 @@
+import os, webbrowser, urllib
+
+def update_num_lines(file_name):
+    global num_lines
+    with open(file_name, "r") as f:
+        num_lines = sum(1 for line in f)
+
+def update_scores_list():
+    global scores
+    scores = []
+    update_num_lines("scores.txt")
+    with open("scores.txt", "r") as f:
+        for line in f:
+            entry = line
+            if entry[-1] == "\n":
+                scores.append(entry[:-1])
+            else:
+                scores.append(entry)
+
+def write_html(statistics):
+    folder = os.path.dirname(__file__)
+    #I know this could be more efficient but I can't wuite figure it out
+    player = statistics[0]
+    high_score = statistics[1]
+    position = statistics[2]
+    low_score = statistics[3]
+    avg_roll = statistics[4]
+    avg_score = statistics[5]
+    badges = statistics[6:]
+
+    htmlfile = os.path.join(folder, "frontends", player+".html")
+    
+    template_1 = f"""
+<html>
+    <head>
+        <title> {player} - statistics</title>
+        <link href="style.css" type="text/css" rel="stylesheet">
+    </head>
+    <body>
+        <div class="centre"><h1> {player}'s statistics </h1></div>
+        <div class="quickstats">
+            <table>
+                <tr>
+                    <td>High score</td>
+                    <td>{high_score}</td>
+                </tr>
+                <tr>
+                    <td>Position</td>
+                    <td>{position}</td>
+                </tr>
+                <tr>
+                    <td>Low score</td>
+                    <td>{low_score}</td>
+                </tr>
+                <tr>
+                    <td>Average roll</td>
+                    <td>{avg_roll}</td>
+                </tr>
+                <tr>
+                    <td>Average score</td>
+                    <td>{avg_score}</td>
+                </tr>
+            </table>
+        </div>
+    </body>
+</html>"""
+    template = template_1
+    
+    with open(htmlfile, "w") as f:
+        f.write(template)
+
+    os.startfile(htmlfile)
+
+def send(player):
+    global scores
+    safe = urllib.parse.quote
+    update_scores_list()
+    users_scores = []
+    rolls = []
+    position = 1
+    badges = []
+    pos_counter = 1
+    keep_counting = True
+    if len(scores) != 0:
+        for entry in scores:
+            #Gets reference score and player
+            refplayer = entry.split(",")[1]#[:-1]
+            if player == refplayer:
+                keep_counting = False
+                users_scores.append(int(entry.split(",")[0]))
+            if keep_counting:
+                pos_counter += 1
+        with open("rolls.txt", "r") as f:
+            for entry in f:
+                refplayer = entry.split(",")[1][:-1]
+                if refplayer == player:
+                    rolls.append(int(entry.split(",")[0])) 
+        if len(rolls) != 0 and len(users_scores) != 0:
+            avg = sum(users_scores)/len(users_scores)
+            avg_roll = sum(rolls)/len(rolls)
+
+            body = ""
+            body += ("Welcome, " + player + "\n")
+            body += ("Your high-score is      : " + str(max(users_scores))[:5] + "\n")
+            body += ("That puts you           : " + str(pos_counter)[:5] + "\n")
+            body += ("Your low-score is       : " + str(min(users_scores))[:5] + "\n")
+            body += ("Your average roll is    : " + str(avg_roll)[:5] + "\n")
+            body += ("Your average is         : " + str(avg)[:5] + "\n")
+            
+            statistics = []
+            statistics.append(player)
+            statistics.append(str(max(users_scores))[:5])
+            statistics.append(str(pos_counter)[:5])
+            statistics.append(str(min(users_scores))[:5])
+            statistics.append(str(avg_roll)[:5])
+            statistics.append(str(avg)[:5])
+
+            url_body = ""
+            for char in body:
+                if char == " ":
+                    url_body += "%20"
+                else:
+                    url_body += char
+
+            print("How do you want to export your statistics?")
+            print("  - Email")
+            print("  - Text file")
+            print("  - Webpage")
+            method = input().lower()
+
+            match method:
+                case "email":
+                    emadd = input("What email address do you want to send your statistics to: ")
+                    msubj = player + "'s statistics"
+                    mbody = str(body)
+                    url = "mailto:" + safe(emadd) + "?subject=" + safe(msubj) + "&body=" + safe(mbody)
+                    webbrowser.open(url, new=1)
+                    input(f"""Please:
+  - Wait for the window to popup
+  - Press send
+  - Return here
+  - Press enter""")
+                case "file" | "txt" | "text" | "text file":
+                    folder = os.path.dirname(__file__)
+                    exportfile = os.path.join(folder, "exports", player + ".txt")
+                    with open(exportfile, "w") as f:
+                        f.write(body)
+                    os.startfile(exportfile)
+                case "webpage" | "html" | "website":
+                    input(f"""Please:
+  - Press enter after having read these instructions
+  - Wait for the window to popup
+  - Press CTRL + S to save the webpage
+  - Return here""")
+                    write_html(statistics)
+        else:
+            print("Welcome, " + player + " this is the first time you've played!")
+    else:
+        print("There is no data to show since you haven't ran the program before.")

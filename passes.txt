@@ -1,0 +1,53 @@
+import random, os, score
+
+def roll(player):
+    global longest
+    
+    if player.lower() == "dicebot":
+        value = random.randint(3,6)
+    elif player.lower() == "adam":
+        value = 6
+    else:
+        value = random.randint(1,6)
+        
+    with open("rolls.txt", "a") as f:
+        f.write(str(value) + "," + player + "\n")
+        
+    while len(player) < longest:
+        player += " "
+        
+    print(player + "\t | rolled a \t | " + str(value))
+
+    return value
+
+def play_round_one_player(player_score, player):
+    roll1 = roll(player)
+    roll2 = roll(player)
+
+    if roll1 == roll2:
+        roll3 = roll(player)
+        player_score += roll3
+    
+    sum_of_rolls = roll1 + roll2
+    player_score += sum_of_rolls
+    
+    if sum_of_rolls % 2 == 0:
+        player_score += 10
+    else:
+        player_score -= 5
+
+    if player_score <= 0:
+        player_score = 0
+
+    return player_score
+
+def play_round(round_num, score1, score2, player1, player2):
+    global longest
+    longest = max([len(player1), len(player2)])
+    print("Round " + str(round_num) + "!")
+    score1 = play_round_one_player(score1, player1)
+    score2 = play_round_one_player(score2, player2)
+    print(player1 + " got a score of " + str(score1))
+    print(player2 + " got a score of " + str(score2))
+    print()
+    return score1, score2

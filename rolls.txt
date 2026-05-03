@@ -1,0 +1,67 @@
+input(f"""
+By pressing enter, you agree that:
+  - You are running this in the IDLE terminal
+      - To ensure graphics don't error
+  - Your username and password are stored insecurely
+      - Using a basic Caesar cipher with a visible key and encryption system
+  - You have a bare minimum of 60MB of RAM available for Python.
+  - The more you play the game, the more your storage will be filled up.
+      - From the statistics log
+""")
+
+print("Loading ...")
+
+import access, game, score, cryptography, shutil, sys, visual
+
+while True:
+    visual.banner("WELCOME")
+    
+    print()
+    
+    print(cryptography.setup())
+
+    print()
+    if input("Do you want to register an account: ").lower() == "yes":
+        access.register()
+        visual.pause()
+    player1, player2 = access.login()
+
+    visual.pause()
+
+    score1, score2 = 0, 0
+
+    print("Start")
+
+    i = 1
+    for i in range(1,6):
+        score1, score2 = game.play_round(i, score1, score2, player1, player2)
+        i += 1
+
+    tie_counter = 0
+    while (score1 == score2) and (tie_counter < 30):
+        print("Tie-breaker!")
+        player1_score = game.roll(player1)
+        player2_score = game.roll(player2)
+        tie_counter += 1
+        i += 1
+
+    visual.pause()
+    access.update_users()
+    access.update_passes()
+
+    #Victory messages
+    if score1 > score2:
+        print(player1 + " won! With a score of " + str(score1))
+    elif score1 < score2:
+        print(player2 + " won! With a score of " + str(score2))
+    else:
+        print(player1 + " and " + player2 + " tied. With a score of " + str(score1))
+
+    score.intergrate(score1, player1)
+    score.intergrate(score2, player2)
+
+    access.update_users()
+    access.update_passes()
+
+    print()
+    score.leaderboard(5)
